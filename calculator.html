@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>计算器</title>
+<style>
+  :root{
+    --bg:#0A0B0D;
+    --panel:#131519;
+    --panel-2:#191C21;
+    --line:rgba(255,255,255,.07);
+    --line-strong:rgba(255,255,255,.12);
+    --ink:#F4F2ED;
+    --muted:#6F7681;
+    --muted-2:#4B515A;
+    --accent:#CDEB45;
+    --danger:#FF6B5E;
+    --radius:18px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html,body{height:100%;}
+  body{
+    background:
+      radial-gradient(900px 520px at 22% -10%, rgba(205,235,69,.07), transparent 62%),
+      radial-gradient(720px 480px at 88% 108%, rgba(120,160,255,.05), transparent 60%),
+      var(--bg);
+    color:var(--ink);
+    font-family:"Helvetica Neue",Helvetica,Arial,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    -webkit-font-smoothing:antialiased;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:48px 24px;
+    min-height:100vh;
+  }
+
+  .stage{
+    display:flex;
+    gap:22px;
+    align-items:flex-start;
+    width:100%;
+    max-width:760px;
+    justify-content:center;
+  }
+
+  /* ================= 计算器主体 ================= */
+  .calc{
+    width:400px;
+    flex:0 0 400px;
+    background:linear-gradient(180deg,#15181D 0%,#101216 100%);
+    border:1px solid var(--line);
+    border-radius:26px;
+    padding:20px;
+    box-shadow:
+      0 1px 0 rgba(255,255,255,.05) inset,
+      0 30px 80px -30px rgba(0,0,0,.9),
+      0 0 0 1px rgba(0,0,0,.4);
+  }
+
+  .calc-head{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:2px 4px 16px;
+  }
+  .brand{
+    font-size:11px;
+    letter-spacing:.22em;
+    color:var(--muted-2);
+    text-transform:uppercase;
+  }
+  .mode{
+    font-size:11px;
+    letter-spacing:.14em;
+    color:var(--accent);
+    opacity:.75;
+    border:1px solid rgba(205,235,69,.18);
+    border-radius:999px;
+    padding:3px 10px;
+  }
+
+  .screen{
+    position:relative;
+    padding:18px 10px 22px;
+    text-align:right;
+    border-bottom:1px solid var(--line);
+    margin-bottom:16px;
+  }
+  .expr{
+    min-height:22px;
+    font-size:13px;
+    color:var(--muted);
+    letter-spacing:.02em;
+    white-space:nowrap;
+    overflow:hidden;
+    font-variant-numeric:tabular-nums;
+  }
+  .out{
+    margin-top:6px;
+    font-size:56px;
+    font-weight:300;
+    line-height:1.1;
+    letter-spacing:-.025em;
+    font-variant-numeric:tabular-nums;
+    overflow:hidden;
+    white-space:nowrap;
+    cursor:pointer;
+    transition:color .18s, font-size .12s;
+    user-select:none;
+  }
+  .out:hover{color:#FFFFFF;}
+  .out.err{color:var(--danger);font-size:44px;letter-spacing:.02em;}
+
+  .pad{
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:10px;
+  }
+  .key{
+    position:relative;
+    height:62px;
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    background:linear-gradient(180deg,#1C1F25 0%,#16181D 100%);
+    color:var(--ink);
+    font-family:inherit;
+    font-size:22px;
+    font-weight:500;
+    cursor:pointer;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    transition:transform .08s ease, background .16s ease, border-color .16s ease, color .16s ease;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .key:hover{background:#22262D;border-color:var(--line-strong);}
+  .key:active,.key.hit{transform:scale(.955);background:#2A2F37;border-color:rgba(255,255,255,.2);}
+  .key:focus-visible{outline:2px solid rgba(205,235,69,.5);outline-offset:2px;}
+
+  .key.fn{
+    font-size:15px;
+    font-weight:400;
+    letter-spacing:.04em;
+    color:var(--muted);
+    background:linear-gradient(180deg,#171A1F 0%,#131519 100%);
+  }
+  .key.fn:hover{color:var(--ink);}
+
+  .key.op{
+    font-size:24px;
+    color:var(--accent);
+    background:linear-gradient(180deg,#1B2118 0%,#161A14 100%);
+    border-color:rgba(205,235,69,.14);
+  }
+  .key.op:hover{background:#232B1C;border-color:rgba(205,235,69,.3);}
+
+  .key.eq{
+    background:var(--accent);
+    color:#0A0B0D;
+    font-weight:700;
+    font-size:24px;
+    border-color:transparent;
+    box-shadow:0 8px 24px -10px rgba(205,235,69,.55);
+  }
+  .key.eq:hover{background:#DCF870;}
+  .key.eq:active,.key.eq.hit{background:#E6FF8A;}
+
+  /* ================= 纸带 ================= */
+  .tape{
+    width:290px;
+    flex:0 0 290px;
+    background:linear-gradient(180deg,#111318 0%,#0E1013 100%);
+    border:1px solid var(--line);
+    border-radius:26px;
+    padding:20px 18px;
+    display:flex;
+    flex-direction:column;
+    max-height:560px;
+    min-height:420px;
+  }
+  .tape-head{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding-bottom:14px;
+    border-bottom:1px dashed rgba(255,255,255,.1);
+  }
+  .tape-title{
+    font-size:11px;
+    letter-spacing:.22em;
+    color:var(--muted-2);
+    text-transform:uppercase;
+  }
+  .tape-clear{
+    background:none;
+    border:none;
+    color:var(--muted-2);
+    font-family:inherit;
+    font-size:12px;
+    cursor:pointer;
+    padding:4px 2px;
+    transition:color .16s;
+  }
+  .tape-clear:hover{color:var(--accent);}
+
+  .tape-list{
+    list-style:none;
+    overflow-y:auto;
+    flex:1;
+    padding-top:6px;
+    scrollbar-width:thin;
+    scrollbar-color:rgba(255,255,255,.14) transparent;
+  }
+  .tape-list::-webkit-scrollbar{width:6px;}
+  .tape-list::-webkit-scrollbar-thumb{background:rgba(255,255,255,.13);border-radius:3px;}
+
+  .tape-item{
+    display:grid;
+    grid-template-columns:1fr;
+    gap:4px;
+    padding:12px 8px;
+    border-bottom:1px dashed rgba(255,255,255,.06);
+    cursor:pointer;
+    border-radius:10px;
+    transition:background .16s;
+  }
+  .tape-item:hover{background:rgba(255,255,255,.035);}
+  .t-expr{
+    font-size:12px;
+    color:var(--muted-2);
+    text-align:right;
+    font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+  .t-res{
+    font-size:19px;
+    font-weight:400;
+    text-align:right;
+    font-variant-numeric:tabular-nums;
+    letter-spacing:-.01em;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+
+  .tape-empty{
+    flex:1;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:12px;
+    color:var(--muted-2);
+    letter-spacing:.06em;
+    text-align:center;
+  }
+  .tape-foot{
+    padding-top:12px;
+    font-size:11px;
+    line-height:1.7;
+    color:var(--muted-2);
+    border-top:1px dashed rgba(255,255,255,.08);
+    font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  }
+
+  /* ================= 提示条 ================= */
+  .toast{
+    position:fixed;
+    left:50%;
+    bottom:36px;
+    transform:translate(-50%,16px);
+    background:rgba(205,235,69,.12);
+    border:1px solid rgba(205,235,69,.3);
+    color:var(--accent);
+    font-size:13px;
+    letter-spacing:.04em;
+    padding:9px 18px;
+    border-radius:999px;
+    opacity:0;
+    pointer-events:none;
+    transition:opacity .2s, transform .2s;
+    backdrop-filter:blur(12px);
+  }
+  .toast.on{opacity:1;transform:translate(-50%,0);}
+
+  /* ================= 响应式 ================= */
+  @media (max-width:820px){
+    body{padding:28px 16px;align-items:flex-start;}
+    .stage{flex-direction:column;align-items:center;gap:16px;max-width:420px;}
+    .calc{width:100%;flex:0 0 auto;}
+    .tape{width:100%;flex:0 0 auto;max-height:260px;min-height:0;}
+    .out{font-size:50px;}
+    .key{height:58px;}
+  }
+  @media (max-width:380px){
+    .calc{padding:16px;}
+    .key{height:54px;font-size:20px;border-radius:15px;}
+    .out{font-size:44px;}
+  }
+</style>
+</head>
+<body>
+
+<main class="stage">
+
+  <!-- ===== 计算器 ===== -->
+  <section class="calc" aria-label="计算器">
+    <div class="calc-head">
+      <span class="brand">Calc</span>
+      <span class="mode">标准</span>
+    </div>
+
+    <div class="screen">
+      <div class="expr" id="expr"></div>
+      <div class="out" id="out" role="status" aria-live="polite">0</div>
+    </div>
+
+    <div class="pad" id="pad">
+      <button class="key fn" data-k="ac" aria-label="全部清除"><span>AC</span></button>
+      <button class="key fn" data-k="del" aria-label="退格"><span>⌫</span></button>
+      <button class="key fn" data-k="pct" aria-label="百分号"><span>%</span></button>
+      <button class="key op" data-k="/" aria-label="除"><span>÷</span></button>
+
+      <button class="key" data-k="7" aria-label="7"><span>7</span></button>
+      <button class="key" data-k="8" aria-label="8"><span>8</span></button>
+      <button class="key" data-k="9" aria-label="9"><span>9</span></button>
+      <button class="key op" data-k="*" aria-label="乘"><span>×</span></button>
+
+      <button class="key" data-k="4" aria-label="4"><span>4</span></button>
+      <button class="key" data-k="5" aria-label="5"><span>5</span></button>
+      <button class="key" data-k="6" aria-label="6"><span>6</span></button>
+      <button class="key op" data-k="-" aria-label="减"><span>−</span></button>
+
+      <button class="key" data-k="1" aria-label="1"><span>1</span></button>
+      <button class="key" data-k="2" aria-label="2"><span>2</span></button>
+      <button class="key" data-k="3" aria-label="3"><span>3</span></button>
+      <button class="key op" data-k="+" aria-label="加"><span>+</span></button>
+
+      <button class="key fn" data-k="neg" aria-label="正负号"><span>±</span></button>
+      <button class="key" data-k="0" aria-label="0"><span>0</span></button>
+      <button class="key" data-k="dot" aria-label="小数点"><span>.</span></button>
+      <button class="key eq" data-k="eq" aria-label="等于"><span>=</span></button>
+    </div>
+  </section>
+
+  <!-- ===== 纸带 ===== -->
+  <aside class="tape" aria-label="计算记录">
+    <div class="tape-head">
+      <span class="tape-title">纸带</span>
+      <button class="tape-clear" id="tapeClear" type="button"><span>清空</span></button>
+    </div>
+
+    <ol class="tape-list" id="tapeList"></ol>
+    <div class="tape-empty" id="tapeEmpty"><span>还没有计算记录</span></div>
+
+    <div class="tape-foot">
+      <span>Enter 等于 · Esc 清除 · Backspace 退格</span>
+    </div>
+  </aside>
+
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  'use strict';
+
+  /* ---------- 状态 ---------- */
+  var entry   = '0';    // 当前输入的字符串
+  var stored  = null;   // 左操作数
+  var pending = null;   // 待执行的运算符
+  var fresh   = true;   // 下一个数字是否重新开始
+  var done    = false;  // 上一次操作是否为等号
+  var err     = false;
+  var lastExpr = '';
+  var history = [];
+
+  var SYM = { '+':'+', '-':'−', '*':'×', '/':'÷' };
+
+  /* ---------- DOM ---------- */
+  var outEl  = document.getElementById('out');
+  var exprEl = document.getElementById('expr');
+  var padEl  = document.getElementById('pad');
+  var listEl = document.getElementById('tapeList');
+  var emptyEl= document.getElementById('tapeEmpty');
+  var clearEl= document.getElementById('tapeClear');
+  var toastEl= document.getElementById('toast');
+
+  /* ---------- 数值处理 ---------- */
+  function round(n){ return parseFloat(n.toPrecision(12)); }
+
+  function toStr(n){
+    if (!isFinite(n)) return '0';
+    if (n !== 0 && (Math.abs(n) >= 1e15 || Math.abs(n) < 1e-9)){
+      return n.toExponential(6).replace(/\.?0+e/,'e').replace('e+','e');
+    }
+    return String(n);
+  }
+
+  function group(str){
+    if (str === '错误') return str;
+    if (/e/i.test(str)) return str;
+    var neg = str.charAt(0) === '-';
+    var body = neg ? str.slice(1) : str;
+    var parts = body.split('.');
+    var intPart = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    var frac = parts.length > 1 ? '.' + parts[1] : '';
+    return (neg ? '-' : '') + intPart + frac;
+  }
+
+  function parseEntry(){
+    var v = parseFloat(entry);
+    return isNaN(v) ? 0 : v;
+  }
+
+  function apply(a, b, op){
+    var r;
+    if (op === '+') r = a + b;
+    else if (op === '-') r = a - b;
+    else if (op === '*') r = a * b;
+    else if (op === '/'){ if (b === 0) return null; r = a / b; }
+    else return b;
+    if (!isFinite(r)) return null;
+    return round(r);
+  }
+
+  /* ---------- 渲染 ---------- */
+  function render(){
+    if (err){
+      outEl.textContent = '错误';
+      outEl.className = 'out err';
+      exprEl.textContent = lastExpr;
+      return;
+    }
+    outEl.className = 'out';
+
+    var shown = group(entry);
+    outEl.textContent = shown;
+
+    var len = shown.length;
+    if (len > 14) outEl.style.fontSize = '32px';
+    else if (len > 11) outEl.style.fontSize = '40px';
+    else if (len > 8) outEl.style.fontSize = '48px';
+    else outEl.style.fontSize = '';
+
+    if (pending !== null){
+      exprEl.textContent = group(toStr(stored)) + ' ' + SYM[pending];
+    } else if (done){
+      exprEl.textContent = lastExpr;
+    } else {
+      exprEl.textContent = '';
+    }
+    exprEl.scrollLeft = exprEl.scrollWidth;
+  }
+
+  function reset(){
+    entry = '0'; stored = null; pending = null;
+    fresh = true; done = false; err = false; lastExpr = '';
+  }
+
+  /* ---------- 输入 ---------- */
+  function digit(d){
+    if (err) reset();
+    if (done){ entry = '0'; stored = null; pending = null; done = false; }
+    if (fresh){ entry = d; fresh = false; }
+    else {
+      var digits = entry.replace('-','').replace('.','').length;
+      if (digits >= 12) return;
+      entry = (entry === '0') ? d : (entry === '-0' ? '-' + d : entry + d);
+    }
+    render();
+  }
+
+  function dot(){
+    if (err) reset();
+    if (done){ entry = '0'; stored = null; pending = null; done = false; }
+    if (fresh){ entry = '0.'; fresh = false; render(); return; }
+    if (entry.indexOf('.') >= 0) return;
+    entry += '.';
+    render();
+  }
+
+  function operator(op){
+    if (err){ reset(); render(); return; }
+    var v = parseEntry();
+
+    if (pending !== null && !fresh){
+      var r = apply(stored, v, pending);
+      if (r === null){ err = true; lastExpr = group(toStr(stored)) + ' ' + SYM[pending] + ' ' + group(toStr(v)) + ' ='; render(); return; }
+      stored = r;
+      entry = toStr(r);
+    } else if (pending === null || fresh){
+      stored = (pending !== null && fresh) ? stored : v;
+    }
+
+    pending = op;
+    fresh = true;
+    done = false;
+    render();
+  }
+
+  function equals(){
+    if (err){ reset(); render(); return; }
+    if (pending === null || stored === null) return;
+
+    var v = parseEntry();
+    var r = apply(stored, v, pending);
+    var text = group(toStr(stored)) + ' ' + SYM[pending] + ' ' + group(toStr(v)) + ' =';
+
+    if (r === null){
+      err = true; lastExpr = text; render(); return;
+    }
+
+    pushHistory(text, toStr(r));
+    entry = toStr(r);
+    stored = null; pending = null;
+    fresh = true; done = true; lastExpr = text;
+    render();
+  }
+
+  function percent(){
+    if (err) reset();
+    entry = toStr(round(parseEntry() / 100));
+    done = false; fresh = false;
+    render();
+  }
+
+  function negate(){
+    if (err) reset();
+    if (entry === '0') return;
+    entry = (entry.charAt(0) === '-') ? entry.slice(1) : '-' + entry;
+    render();
+  }
+
+  function backspace(){
+    if (err){ reset(); render(); return; }
+    if (done || fresh){ entry = '0'; done = false; fresh = true; render(); return; }
+    entry = entry.slice(0, -1);
+    if (entry === '' || entry === '-') entry = '0';
+    render();
+  }
+
+  function allClear(){
+    reset();
+    render();
+  }
+
+  /* ---------- 纸带 ---------- */
+  function pushHistory(expr, res){
+    history.unshift({ expr: expr, res: res });
+    if (history.length > 60) history.pop();
+    renderTape();
+    saveTape();
+  }
+
+  function renderTape(){
+    listEl.innerHTML = '';
+    if (history.length === 0){
+      emptyEl.style.display = 'flex';
+      listEl.style.display = 'none';
+      return;
+    }
+    emptyEl.style.display = 'none';
+    listEl.style.display = 'block';
+
+    for (var i = 0; i < history.length; i++){
+      var item = history[i];
+      var li = document.createElement('li');
+      li.className = 'tape-item';
+      li.setAttribute('data-res', item.res);
+
+      var e = document.createElement('span');
+      e.className = 't-expr';
+      e.textContent = item.expr;
+
+      var r = document.createElement('span');
+      r.className = 't-res';
+      r.textContent = group(item.res);
+
+      li.appendChild(e);
+      li.appendChild(r);
+      listEl.appendChild(li);
+    }
+  }
+
+  function saveTape(){
+    try { localStorage.setItem('calc_tape_v1', JSON.stringify(history.slice(0, 30))); } catch(e){}
+  }
+  function loadTape(){
+    try {
+      var raw = localStorage.getItem('calc_tape_v1');
+      if (raw){
+        var arr = JSON.parse(raw);
+        if (Array.isArray(arr)) history = arr.slice(0, 30);
+      }
+    } catch(e){}
+  }
+
+  /* ---------- 交互 ---------- */
+  function flash(key){
+    var btn = padEl.querySelector('[data-k="' + key + '"]');
+    if (!btn) return;
+    btn.classList.add('hit');
+    setTimeout(function(){ btn.classList.remove('hit'); }, 110);
+  }
+
+  function handle(key){
+    if (/^[0-9]$/.test(key)){ digit(key); return; }
+    switch (key){
+      case 'dot': dot(); break;
+      case '+': case '-': case '*': case '/': operator(key); break;
+      case 'eq':  equals(); break;
+      case 'ac':  allClear(); break;
+      case 'del': backspace(); break;
+      case 'pct': percent(); break;
+      case 'neg': negate(); break;
+    }
+  }
+
+  padEl.addEventListener('click', function(ev){
+    var btn = ev.target.closest ? ev.target.closest('.key') : null;
+    if (!btn) return;
+    handle(btn.getAttribute('data-k'));
+  });
+
+  /* 键盘 */
+  document.addEventListener('keydown', function(ev){
+    var k = ev.key;
+    var map = null;
+
+    if (/^[0-9]$/.test(k)) map = k;
+    else if (k === '.') map = 'dot';
+    else if (k === '+') map = '+';
+    else if (k === '-') map = '-';
+    else if (k === '*') map = '*';
+    else if (k === '/') map = '/';
+    else if (k === '%') map = 'pct';
+    else if (k === 'Enter' || k === '=') map = 'eq';
+    else if (k === 'Backspace') map = 'del';
+    else if (k === 'Escape' || k === 'Delete') map = 'ac';
+
+    if (map){
+      ev.preventDefault();
+      flash(map);
+      handle(map);
+    }
+  });
+
+  /* 点击结果复制 */
+  outEl.addEventListener('click', function(){
+    if (err) return;
+    var text = entry;
+    var ok = function(){ showToast('已复制 ' + group(text)); };
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(ok, function(){ fallbackCopy(text, ok); });
+    } else {
+      fallbackCopy(text, ok);
+    }
+  });
+
+  function fallbackCopy(text, cb){
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); cb(); } catch(e){}
+    document.body.removeChild(ta);
+  }
+
+  var toastTimer = null;
+  function showToast(msg){
+    toastEl.textContent = msg;
+    toastEl.classList.add('on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toastEl.classList.remove('on'); }, 1400);
+  }
+
+  /* 点击历史取用 */
+  listEl.addEventListener('click', function(ev){
+    var li = ev.target.closest ? ev.target.closest('.tape-item') : null;
+    if (!li) return;
+    var val = li.getAttribute('data-res');
+    if (!val) return;
+    entry = val;
+    fresh = false; done = false; err = false;
+    render();
+    showToast('取用 ' + group(val));
+  });
+
+  clearEl.addEventListener('click', function(){
+    history = [];
+    renderTape();
+    saveTape();
+    showToast('纸带已清空');
+  });
+
+  /* ---------- 启动 ---------- */
+  loadTape();
+  renderTape();
+  render();
+})();
+</script>
+</body>
+</html>
